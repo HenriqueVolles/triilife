@@ -65,7 +65,7 @@ export default function Recuperacao() {
 }
 
 // Uma pequena "régua" de 1 a 5.
-function Escala({ titulo, valor, onMudar, rotulos }) {
+export function Escala({ titulo, valor, onMudar, rotulos }) {
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={estilos.rotulo}>{titulo}: <Text style={{ color: cores.azul }}>{valor}</Text></Text>
@@ -85,7 +85,7 @@ function Escala({ titulo, valor, onMudar, rotulos }) {
 }
 
 // Uma sugestão simples a partir das respostas.
-function sugestao(energia, dor, descanso) {
+export function sugestao(energia, dor, descanso) {
   if (descanso) return '😴 Bom descanso! Aproveite para dormir bem e se hidratar.';
   if (dor >= 4 || energia <= 2) return '⚠️ Corpo cansado: que tal um treino leve ou trocar por descanso ativo hoje?';
   if (energia >= 4 && dor <= 2) return '🚀 Você está bem! Dia ótimo para um treino mais forte.';

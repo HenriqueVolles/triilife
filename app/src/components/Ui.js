@@ -88,7 +88,22 @@ export function Status({ tipo, texto }) {
   );
 }
 
+// Estado vazio: quando ainda não há nada (conta nova), explica e convida a começar.
+export function Vazio({ emoji, titulo, texto, botao, onPress }) {
+  return (
+    <View style={estilos.vazio}>
+      <Text style={{ fontSize: 34 }}>{emoji}</Text>
+      <Text style={estilos.vazioTitulo}>{titulo}</Text>
+      {!!texto && <Text style={estilos.vazioTexto}>{texto}</Text>}
+      {!!botao && <Botao texto={botao} variante="dourado" onPress={onPress} style={{ marginTop: 12, paddingHorizontal: 18 }} />}
+    </View>
+  );
+}
+
 const estilos = StyleSheet.create({
+  vazio: { alignItems: 'center', paddingVertical: 18, paddingHorizontal: 10 },
+  vazioTitulo: { fontFamily: fontes.titulo, fontSize: 14.5, color: cores.marinho, marginTop: 6, textAlign: 'center' },
+  vazioTexto: { fontFamily: fontes.texto, fontSize: 12.5, color: cores.cinza, textAlign: 'center', lineHeight: 18, marginTop: 4 },
   cartao: {
     backgroundColor: cores.branco, borderWidth: 1, borderColor: cores.linha, borderRadius: 14, padding: 16, marginBottom: 14,
     shadowColor: cores.marinho, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 1,

@@ -1,13 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Avatar from '../components/Avatar';
 import { Cartao, TituloSecao, Nota, BarraNivel, Botao, Pilula, AbasInternas, Status } from '../components/Ui';
 import { matches, gruposDeAmigos, pedidosRecebidos, pedidosEnviados } from '../dados';
 import { cores, fontes, modalidades } from '../tema';
+import { supabase } from '../supabase';
+import { useConta, useEu } from '../conta';
+import AmigosReal from './amigos/AmigosReal';
 
 // TELA 2: AMIGOS
 // Três partes: Sugestões (matches com filtro), Meus amigos e Pedidos de treino.
+// Conta logada -> dados reais. Sem login -> demonstração com pessoas inventadas.
 export default function AmigosScreen() {
+  return useEu().real ? <AmigosReal /> : <AmigosDemo />;
+}
+
+function AmigosDemo() {
   const [aba, setAba] = useState('sugestoes');
   // Os pedidos ficam aqui em cima porque as três partes mexem neles.
   const [recebidos, setRecebidos] = useState(pedidosRecebidos);
@@ -115,6 +123,52 @@ function Sugestoes({ enviarConvite, jaConvidou }) {
       </Cartao>
       <Nota>Compatibilidade calculada com base na modalidade mais fraca do seu perfil e na proximidade — exemplo fictício. Toque numa pessoa para ver o perfil.</Nota>
     </>
+  );
+}
+
+// ---------- ATLETAS REAIS (cadastrados no Supabase) ----------
+function AtletasCadastrados({ enviarConvite, jaConvidou }) {
+  const { sessao } = useConta();
+  const [atletas, setAtletas] = useState(null);
+
+  useEffect(() => {
+    if (!supabase || !sessao) return;
+    supabase.from('athletes').select('*').neq('id', sessao.user.id).order('updated_at', { ascending: false }).limit(30)
+      .then(({ data }) => setAtletas(data || []));
+  }, [sessao?.user?.id]);
+
+  if (!supabase || !sessao) return null; // sem login: não mostra nada
+  return (
+    <Cartao>
+      <TituloSecao>👥 Atletas cadastrados no Tri Life</TituloSecao>
+      {atletas === null && <Text style={estilos.vazio}>Carregando…</Text>}
+      {atletas?.length === 0 && (
+        <Text style={estilos.vazio}>Você é o primeiro! Convide amigos para baixar o Tri Life e criar a conta.</Text>
+      )}
+      {atletas?.map((a, i) => {
+        const convidado = jaConvidou(a.name);
+        // modalidade mais forte da pessoa
+        const forte = [['natacao', a.swim], ['pedal', a.bike], ['corrida', a.run]].sort((x, y) => y[1] - x[1])[0][0];
+        return (
+          <View key={a.id} style={[estilos.linhaPessoa, i > 0 && estilos.bordaTopo]}>
+            <View style={estilos.pessoa}>
+              <Avatar nome={a.name} />
+              <View style={{ flex: 1 }}>
+                <Text style={estilos.nome}>{a.name}</Text>
+                <Text style={estilos.sub}>{a.city || 'Cidade não informada'}</Text>
+              </View>
+              <Botao texto={convidado ? '✓ Enviado' : 'Treinar junto'} variante={convidado ? 'feito' : 'dourado'}
+                desativado={convidado} onPress={() => enviarConvite(a.name, forte)} />
+            </View>
+            <View style={{ marginTop: 10 }}>
+              <BarraNivel modalidade="natacao" nivel={a.swim} />
+              <BarraNivel modalidade="pedal" nivel={a.bike} />
+              <BarraNivel modalidade="corrida" nivel={a.run} />
+            </View>
+          </View>
+        );
+      })}
+    </Cartao>
   );
 }
 

@@ -2,13 +2,20 @@ import { useState } from 'react';
 import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import Avatar from '../components/Avatar';
 import { Cartao, Nota, Botao, Pilula, AbasInternas, Status } from '../components/Ui';
-import { eu, postsIniciais, treinadores, todasAsPessoas } from '../dados';
+import { useEu } from '../conta';
+import { postsIniciais, treinadores, todasAsPessoas } from '../dados';
 import { cores, fontes, modalidades } from '../tema';
+import SocialReal from './social/SocialReal';
 
 // TELA 4: REDE SOCIAL
 // Três partes: Feed (postar, curtir, comentar), Treinadores e Buscar pessoas.
 // Como é um demo, o que você posta some quando fecha o app.
+// Conta logada -> feed real. Sem login -> feed de exemplo.
 export default function SocialScreen() {
+  return useEu().real ? <SocialReal /> : <SocialDemo />;
+}
+
+function SocialDemo() {
   const [aba, setAba] = useState('feed');
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: cores.fundo }}
@@ -26,12 +33,13 @@ export default function SocialScreen() {
 
 // ---------- FEED ----------
 function Feed() {
+  const eu = useEu();
   const [posts, setPosts] = useState(postsIniciais);
   const [texto, setTexto] = useState('');
 
   function publicar() {
     if (!texto.trim()) return;
-    const novo = { id: 'p' + Date.now(), nome: eu.nome, cidade: 'Blumenau/SC', tempo: 'agora', curtidas: 0, curtido: false, texto: texto.trim(), comentarios: [] };
+    const novo = { id: 'p' + Date.now(), nome: eu.nome, cidade: eu.cidade || '', tempo: 'agora', curtidas: 0, curtido: false, texto: texto.trim(), comentarios: [] };
     setPosts([novo, ...posts]); // post novo vai pro topo
     setTexto('');
   }

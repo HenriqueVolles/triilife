@@ -1,16 +1,30 @@
 import { useState } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Avatar from '../components/Avatar';
+import AppsConectados from '../components/AppsConectados';
 import { Cartao, TituloSecao, Nota, BarraNivel } from '../components/Ui';
-import { eu, metas as metasIniciais, conquistas, provas, equipamentos, recomendados, evolucao } from '../dados';
+import { useConta, useEu } from '../conta';
+import EditarPerfil from './conta/EditarPerfil';
+import { useAbrirConta } from '../abrirConta';
+import { metas as metasIniciais, conquistas, provas, equipamentos, recomendados, evolucao } from '../dados';
 import { cores, fontes, modalidades } from '../tema';
+import PerfilReal from './perfil/PerfilReal';
 
 // TELA 1: PERFIL
 // Sua foto, dados, contato, níveis, metas, conquistas, provas e equipamentos.
+// Conta logada -> seu perfil real, começando do zero. Sem login -> perfil de exemplo.
 export default function PerfilScreen() {
+  return useEu().real ? <PerfilReal /> : <PerfilDemo />;
+}
+
+function PerfilDemo() {
+  const abrirConta = useAbrirConta();
   // "useState" guarda um valor que pode mudar. Aqui: quais metas estão marcadas.
   const [metas, setMetas] = useState(metasIniciais);
+  const eu = useEu(); // seu perfil real (ou o de demonstração, se não houver login)
+  const { configurado, sair } = useConta();
+  const [editando, setEditando] = useState(false);
 
   function alternarMeta(id) {
     setMetas(metas.map((m) => (m.id === id ? { ...m, feita: !m.feita } : m)));
@@ -40,16 +54,31 @@ export default function PerfilScreen() {
             <View style={estilos.selo}><Text style={estilos.seloTexto}>{eu.descricao.toUpperCase()}</Text></View>
           </View>
         </View>
-        <Text style={estilos.bio}>"{eu.bio}"</Text>
+        {!!eu.bio && <Text style={estilos.bio}>"{eu.bio}"</Text>}
+        {!eu.bio && <View style={{ height: 14 }} />}
         <BarraNivel modalidade="natacao" nivel={eu.niveis.natacao} />
         <BarraNivel modalidade="pedal" nivel={eu.niveis.pedal} />
         <BarraNivel modalidade="corrida" nivel={eu.niveis.corrida} />
         <View style={estilos.contato}>
-          <Text style={estilos.contatoTexto}>📧 {eu.email} (demonstração)</Text>
-          <Text style={estilos.contatoTexto}>📍 {eu.cidade} · {eu.disponibilidade}</Text>
+          {!!eu.email && <Text style={estilos.contatoTexto}>📧 {eu.email}{eu.real ? '' : ' (demonstração)'}</Text>}
+          <Text style={estilos.contatoTexto}>📍 {[eu.cidade, eu.disponibilidade].filter(Boolean).join(' · ')}</Text>
         </View>
-        <Nota>Edição de perfil desativada na demonstração.</Nota>
+        {eu.real ? (
+          <View style={estilos.botoesConta}>
+            <TouchableOpacity style={estilos.botaoEditar} onPress={() => setEditando(true)}>
+              <Text style={estilos.botaoEditarTexto}>✏️ Editar perfil</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={estilos.botaoSair} onPress={abrirConta}>
+              <Text style={estilos.botaoSairTexto}>⚙️ Conta</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <Nota>{configurado ? '' : 'Perfil de demonstração. Configure o Supabase para ter login e perfil próprios.'}</Nota>
+        )}
       </Cartao>
+
+      {/* Garmin e Treinus */}
+      <AppsConectados />
 
       {/* Números */}
       <View style={estilos.numeros}>
@@ -145,6 +174,11 @@ export default function PerfilScreen() {
         </View>
         <Nota>Comparação fictícia, só de exemplo.</Nota>
       </Cartao>
+
+      {/* Janela para editar o perfil */}
+      <Modal visible={editando} animationType="slide" onRequestClose={() => setEditando(false)}>
+        <EditarPerfil aoTerminar={() => setEditando(false)} />
+      </Modal>
     </ScrollView>
   );
 }
@@ -167,6 +201,11 @@ const estilos = StyleSheet.create({
   bio: { fontFamily: fontes.texto, fontSize: 13, color: cores.texto, lineHeight: 21, marginVertical: 14 },
   contato: { borderTopWidth: 1, borderTopColor: cores.linha, marginTop: 6, paddingTop: 12, gap: 6 },
   contatoTexto: { fontFamily: fontes.texto, fontSize: 12.5, color: cores.cinza },
+  botoesConta: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  botaoEditar: { flex: 2, backgroundColor: cores.marinho, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
+  botaoEditarTexto: { fontFamily: fontes.titulo, fontSize: 12.5, color: '#fff' },
+  botaoSair: { flex: 1, borderWidth: 1, borderColor: cores.linha, borderRadius: 8, paddingVertical: 10, alignItems: 'center' },
+  botaoSairTexto: { fontFamily: fontes.titulo, fontSize: 12.5, color: cores.marinho },
   numeros: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   numero: { flex: 1, backgroundColor: cores.branco, borderWidth: 1, borderColor: cores.linha, borderRadius: 12, padding: 12, alignItems: 'center' },
   numeroValor: { fontFamily: fontes.tituloForte, fontSize: 20, color: cores.marinho },
