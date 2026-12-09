@@ -19,7 +19,7 @@ import ExplorarScreen from './src/screens/ExplorarScreen';
 import { cores, fontes } from './src/tema';
 import { ProvedorConexoes } from './src/conexoes';
 import { ProvedorConta, useConta } from './src/conta';
-import { ProvedorReal } from './src/real';
+import { ProvedorReal, useReal } from './src/real';
 import Entrar from './src/screens/conta/Entrar';
 import EditarPerfil from './src/screens/conta/EditarPerfil';
 import ContaScreen, { Folha, AlterarSenha } from './src/screens/ContaScreen';
@@ -100,6 +100,8 @@ export default function App() {
 function Portaria() {
   const { configurado, sessao, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
   const [contaAberta, setContaAberta] = useState(false);
+  // Pedidos de treino esperando sua resposta: aparecem como número no ícone de Amigos.
+  const pedidosPendentes = useReal().recebidos.filter((p) => p.status === 'pending').length;
   if (configurado) {
     if (carregando) {
       return (
@@ -132,7 +134,8 @@ function Portaria() {
           })}
         >
           <Abas.Screen name="Perfil" component={PerfilScreen} />
-          <Abas.Screen name="Amigos" component={AmigosScreen} />
+          <Abas.Screen name="Amigos" component={AmigosScreen}
+            options={{ tabBarBadge: pedidosPendentes || undefined, tabBarBadgeStyle: { backgroundColor: cores.dourado, color: cores.douradoTexto, fontSize: 10 } }} />
           <Abas.Screen name="Treinos" component={TreinosScreen} />
           <Abas.Screen name="Social" component={SocialScreen} />
           <Abas.Screen name="Explorar" component={ExplorarScreen} />

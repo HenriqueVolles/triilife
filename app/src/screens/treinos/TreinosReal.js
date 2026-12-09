@@ -1,7 +1,7 @@
 // TREINOS (conta real): começa vazio. Você cadastra seus treinos e eles ficam
 // salvos na sua conta (tabela training_log do Supabase).
 import { useState } from 'react';
-import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Platform } from 'react-native';
+import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Platform, RefreshControl } from 'react-native';
 import { Cartao, TituloSecao, Nota, AbasInternas, Status, Botao, Pilula, Vazio } from '../../components/Ui';
 import { cores, fontes, modalidades } from '../../tema';
 import { useReal, diaIso, diaCurto, tempoTexto } from '../../real';
@@ -20,7 +20,8 @@ function datasDaSemana(deslocamento) {
 export default function TreinosReal() {
   const [aba, setAba] = useState('semana');
   const [semana, setSemana] = useState(0); // 0 = esta semana, -1 = passada, 1 = próxima
-  const { treinos } = useReal();
+  const { treinos, recarregar } = useReal();
+  const [atualizando, setAtualizando] = useState(false);
   const datas = datasDaSemana(semana);
   const isoDatas = datas.map(diaIso);
   const daSemana = treinos.filter((t) => isoDatas.includes(t.date));
@@ -35,7 +36,8 @@ export default function TreinosReal() {
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
       <AbasInternas ativa={aba} onTrocar={setAba}
         abas={[{ id: 'semana', texto: '📅 Semana' }, { id: 'alimentacao', texto: '🍽️ Alimentação' }, { id: 'estatisticas', texto: '📊 Números' }]} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={async () => { setAtualizando(true); await recarregar(); setAtualizando(false); }} />}>
         {aba === 'semana' && <Semana datas={datas} treinos={daSemana} semana={semana} setSemana={setSemana} />}
         {aba === 'alimentacao' && <Alimentacao treinos={paraAlimentacao} />}
         {aba === 'estatisticas' && <Estatisticas irParaSemana={() => setAba('semana')} />}
@@ -50,6 +52,7 @@ function Semana({ datas, treinos, semana, setSemana }) {
   const hojeIso = diaIso(new Date());
   const [diaEscolhido, setDiaEscolhido] = useState(null);
   const [novo, setNovo] = useState(null); // data do treino que está sendo criado
+  const [editando, setEditando] = useState(null); // treino que está sendo editado
   const [aberto, setAberto] = useState(null);
 
   const feitos = treinos.filter((t) => t.done);
@@ -102,7 +105,9 @@ function Semana({ datas, treinos, semana, setSemana }) {
         })}
       </View>
 
-      {novo ? (
+      {editando ? (
+        <NovoTreino existente={editando} data={editando.date} aoTerminar={() => setEditando(null)} />
+      ) : novo ? (
         <NovoTreino data={novo} aoTerminar={() => setNovo(null)} />
       ) : (
         <Botao texto={`＋ Adicionar treino${diaEscolhido ? ` em ${diaCurto(diaEscolhido)}` : ''}`} variante="dourado"
@@ -137,9 +142,14 @@ function Semana({ datas, treinos, semana, setSemana }) {
                 <View style={estilos.detalhes}>
                   {!!t.notes && <Text style={estilos.detalheTexto}>{t.notes}</Text>}
                   {!t.notes && <Text style={[estilos.detalheTexto, { color: cores.cinza }]}>Sem observações.</Text>}
-                  <TouchableOpacity onPress={() => confirmarApagar(t)}>
-                    <Text style={estilos.apagar}>🗑️ Apagar treino</Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', gap: 18 }}>
+                    <TouchableOpacity onPress={() => { setNovo(null); setEditando(t); setAberto(null); }}>
+                      <Text style={estilos.editar}>✏️ Editar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => confirmarApagar(t)}>
+                      <Text style={estilos.apagar}>🗑️ Apagar treino</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               )}
             </View>
@@ -152,14 +162,15 @@ function Semana({ datas, treinos, semana, setSemana }) {
 }
 
 // Formulário para cadastrar um treino.
-function NovoTreino({ data, aoTerminar }) {
-  const { adicionarTreino, parceiros } = useReal();
-  const [modalidade, setModalidade] = useState('corrida');
-  const [titulo, setTitulo] = useState('');
-  const [duracao, setDuracao] = useState('45');
-  const [comQuem, setComQuem] = useState('');
-  const [notas, setNotas] = useState('');
-  const [feito, setFeito] = useState(data <= diaIso(new Date()));
+// Se receber "existente", o mesmo formulário serve para editar um treino.
+function NovoTreino({ data, aoTerminar, existente }) {
+  const { adicionarTreino, editarTreino, parceiros } = useReal();
+  const [modalidade, setModalidade] = useState(existente?.modality || 'corrida');
+  const [titulo, setTitulo] = useState(existente?.title || '');
+  const [duracao, setDuracao] = useState(String(existente?.duration_min || 45));
+  const [comQuem, setComQuem] = useState(existente?.partner || '');
+  const [notas, setNotas] = useState(existente?.notes || '');
+  const [feito, setFeito] = useState(existente ? existente.done : data <= diaIso(new Date()));
   const [dia, setDia] = useState(data);
   const [aguarde, setAguarde] = useState(false);
   const [erro, setErro] = useState('');
@@ -173,7 +184,9 @@ function NovoTreino({ data, aoTerminar }) {
     if (!min || min < 5 || min > 900) { setErro('Coloque a duração em minutos (ex.: 45).'); return; }
     setAguarde(true); setErro('');
     try {
-      await adicionarTreino({ data: dia, modalidade, titulo: titulo.trim(), duracao: min, comQuem: comQuem.trim(), notas: notas.trim(), feito });
+      const campos = { data: dia, modalidade, titulo: titulo.trim(), duracao: min, comQuem: comQuem.trim(), notas: notas.trim(), feito };
+      if (existente) await editarTreino(existente.id, campos);
+      else await adicionarTreino(campos);
       aoTerminar();
     } catch {
       setErro('Não consegui salvar. Confira a internet e tente de novo.');
@@ -183,7 +196,7 @@ function NovoTreino({ data, aoTerminar }) {
 
   return (
     <Cartao style={{ borderColor: cores.dourado }}>
-      <TituloSecao>＋ Novo treino</TituloSecao>
+      <TituloSecao>{existente ? '✏️ Editar treino' : '＋ Novo treino'}</TituloSecao>
       <Text style={estilos.rotulo}>Dia</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -330,6 +343,7 @@ const estilos = StyleSheet.create({
   treinoSub: { fontFamily: fontes.texto, fontSize: 11.5, color: cores.cinza },
   detalhes: { backgroundColor: cores.fundo, borderRadius: 10, padding: 10, marginLeft: 52, marginTop: 8, gap: 6 },
   detalheTexto: { fontFamily: fontes.texto, fontSize: 12, color: cores.texto, lineHeight: 18 },
+  editar: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.azul, marginTop: 2 },
   apagar: { fontFamily: fontes.textoMedio, fontSize: 12, color: cores.vermelho, marginTop: 2 },
   rotulo: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.marinho, marginBottom: 6 },
   campo: { borderWidth: 1, borderColor: cores.linha, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#F7F9FD', fontFamily: fontes.texto, fontSize: 13, color: cores.texto, marginBottom: 12 },

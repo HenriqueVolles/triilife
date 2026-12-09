@@ -18,7 +18,12 @@
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Tri Life",
+      "shortName": "Tri Life",
+      "themeColor": "#0A2A66",
+      "backgroundColor": "#0A2A66",
+      "description": "Nade, pedale, corra. Evolua em comunidade."
     },
     "plugins": [
       "expo-font"
