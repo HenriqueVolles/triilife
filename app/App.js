@@ -1,7 +1,8 @@
 // PONTO DE PARTIDA DO APP
 // 1) Carrega as fontes do site (Poppins e Inter).
 // 2) Monta a barra de abas de baixo com as 5 telas.
-import { View, Text, ActivityIndicator, Platform } from 'react-native';
+import { useState } from 'react';
+import { View, Text, ActivityIndicator, Platform, Modal, TouchableOpacity } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -16,6 +17,15 @@ import TreinosScreen from './src/screens/TreinosScreen';
 import SocialScreen from './src/screens/SocialScreen';
 import ExplorarScreen from './src/screens/ExplorarScreen';
 import { cores, fontes } from './src/tema';
+import { ProvedorConexoes } from './src/conexoes';
+import { ProvedorConta, useConta } from './src/conta';
+import { ProvedorReal } from './src/real';
+import Entrar from './src/screens/conta/Entrar';
+import EditarPerfil from './src/screens/conta/EditarPerfil';
+import ContaScreen, { Folha, AlterarSenha } from './src/screens/ContaScreen';
+import Avatar from './src/components/Avatar';
+import { useEu } from './src/conta';
+import { ContextoAbrirConta } from './src/abrirConta';
 
 const Abas = createBottomTabNavigator();
 
@@ -28,16 +38,31 @@ const icones = {
   Explorar: ['compass', 'compass-outline'],
 };
 
-// Cabeçalho azul-marinho com "🏅 Tri Life" e a etiqueta dourada "DEMO".
+// Cabeçalho azul-marinho com "🏅 Tri Life". A etiqueta "DEMO" só aparece sem conta real.
 function Cabecalho({ titulo }) {
+  const eu = useEu();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text style={{ fontFamily: fontes.tituloForte, fontSize: 17, color: '#fff' }}>🏅 Tri Life</Text>
       <Text style={{ fontFamily: fontes.texto, fontSize: 13, color: cores.ceu }}>· {titulo}</Text>
-      <View style={{ backgroundColor: cores.dourado, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
-        <Text style={{ fontFamily: fontes.textoForte, fontSize: 9.5, color: cores.douradoTexto, letterSpacing: 0.5 }}>DEMO</Text>
-      </View>
+      {!eu.real && (
+        <View style={{ backgroundColor: cores.dourado, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
+          <Text style={{ fontFamily: fontes.textoForte, fontSize: 9.5, color: cores.douradoTexto, letterSpacing: 0.5 }}>DEMO</Text>
+        </View>
+      )}
     </View>
+  );
+}
+
+// Botão redondo com suas iniciais, no canto do cabeçalho: abre a tela "Conta".
+function BotaoConta({ onPress }) {
+  const eu = useEu();
+  return (
+    <TouchableOpacity onPress={onPress} style={{ marginRight: 14 }} accessibilityLabel="Abrir conta">
+      <View style={{ borderWidth: 2, borderColor: cores.dourado, borderRadius: 99 }}>
+        <Avatar nome={eu.nome} tamanho={30} />
+      </View>
+    </TouchableOpacity>
   );
 }
 
@@ -55,6 +80,39 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      {/* ProvedorConta: quem está logado e seu perfil. ProvedorConexoes: Garmin/Treinus. */}
+      <ProvedorConta>
+        <ProvedorReal>
+          <ProvedorConexoes>
+            <Portaria />
+          </ProvedorConexoes>
+        </ProvedorReal>
+      </ProvedorConta>
+    </SafeAreaProvider>
+  );
+}
+
+// PORTARIA: decide qual tela mostrar.
+// - Supabase não configurado -> app de demonstração direto
+// - sem login -> tela Entrar
+// - logado mas sem perfil -> tela para criar o perfil
+// - tudo certo -> o app com as abas
+function Portaria() {
+  const { configurado, sessao, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
+  const [contaAberta, setContaAberta] = useState(false);
+  if (configurado) {
+    if (carregando) {
+      return (
+        <View style={{ flex: 1, backgroundColor: cores.marinho, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color={cores.dourado} size="large" />
+        </View>
+      );
+    }
+    if (!sessao) return <><StatusBar style="light" /><Entrar /></>;
+    if (!perfil) return <><StatusBar style="dark" /><EditarPerfil /></>;
+  }
+  return (
+    <ContextoAbrirConta.Provider value={() => setContaAberta(true)}>
       <NavigationContainer>
         <StatusBar style="light" />
         <Abas.Navigator
@@ -62,6 +120,7 @@ export default function App() {
             headerStyle: { backgroundColor: cores.marinho },
             headerTitleAlign: 'left',
             headerTitle: () => <Cabecalho titulo={route.name} />,
+            headerRight: () => <BotaoConta onPress={() => setContaAberta(true)} />,
             tabBarActiveTintColor: cores.marinho,
             tabBarInactiveTintColor: '#8A97AC',
             tabBarLabelStyle: { fontFamily: fontes.textoMedio, fontSize: 11, lineHeight: 14 },
@@ -78,7 +137,17 @@ export default function App() {
           <Abas.Screen name="Social" component={SocialScreen} />
           <Abas.Screen name="Explorar" component={ExplorarScreen} />
         </Abas.Navigator>
+
+        {/* Tela "Conta" (abre pelo botão com suas iniciais, ou pelo Perfil) */}
+        <Modal visible={contaAberta} animationType="slide" onRequestClose={() => setContaAberta(false)}>
+          <ContaScreen aoFechar={() => setContaAberta(false)} />
+        </Modal>
+
+        {/* Veio do link "Esqueci minha senha": pede a senha nova */}
+        <Folha visivel={recuperando} titulo="Escolha uma senha nova" aoFechar={() => setRecuperando(false)}>
+          <AlterarSenha alterarSenha={alterarSenha} aoTerminar={() => setRecuperando(false)} />
+        </Folha>
       </NavigationContainer>
-    </SafeAreaProvider>
+    </ContextoAbrirConta.Provider>
   );
 }

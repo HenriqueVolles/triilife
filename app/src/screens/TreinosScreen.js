@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Cartao, TituloSecao, Nota, AbasInternas, Status } from '../components/Ui';
-import { treinosDaSemana, estatisticasDoMes, historico } from '../dados';
+import { treinosDaSemana, estatisticasDoMes, historico, dadosGarmin, assessoriaTreinus } from '../dados';
+import { useConexoes } from '../conexoes';
+import { atividadesGarmin, formatarData } from '../garminReal';
 import { cores, fontes, modalidades } from '../tema';
+import Alimentacao from './treinos/Alimentacao';
+import TreinosReal from './treinos/TreinosReal';
+import { useEu } from '../conta';
 
 const nomesDias = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
 
@@ -26,8 +31,13 @@ function emMinutos(texto) {
 }
 
 // TELA 3: TREINOS
-// Duas partes: "Semana" (calendário + treinos) e "Estatísticas".
+// Três partes: "Semana" (calendário + treinos), "Alimentação" e "Números" (estatísticas).
+// Conta logada -> seus treinos de verdade. Sem login -> semana de exemplo.
 export default function TreinosScreen() {
+  return useEu().real ? <TreinosReal /> : <TreinosDemo />;
+}
+
+function TreinosDemo() {
   const [aba, setAba] = useState('semana');
   const [treinos, setTreinos] = useState(treinosDaSemana);
 
@@ -38,11 +48,11 @@ export default function TreinosScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
       <AbasInternas ativa={aba} onTrocar={setAba}
-        abas={[{ id: 'semana', texto: '📅 Semana' }, { id: 'estatisticas', texto: '📊 Estatísticas' }]} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-        {aba === 'semana'
-          ? <Semana treinos={treinos} alternarFeito={alternarFeito} />
-          : <Estatisticas treinos={treinos} />}
+        abas={[{ id: 'semana', texto: '📅 Semana' }, { id: 'alimentacao', texto: '🍽️ Alimentação' }, { id: 'estatisticas', texto: '📊 Números' }]} />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {aba === 'semana' && <Semana treinos={treinos} alternarFeito={alternarFeito} />}
+        {aba === 'alimentacao' && <Alimentacao treinos={treinos} />}
+        {aba === 'estatisticas' && <Estatisticas treinos={treinos} />}
       </ScrollView>
     </View>
   );
@@ -53,6 +63,7 @@ function Semana({ treinos, alternarFeito }) {
   const datas = datasDaSemana();
   const hoje = (new Date().getDay() + 6) % 7;
   const [aberto, setAberto] = useState(null); // treino com detalhes abertos
+  const { apps } = useConexoes(); // Garmin e Treinus estão conectados?
 
   const reais = treinos.filter((t) => t.modalidade); // ignora o dia de descanso
   const feitos = reais.filter((t) => t.feito);
@@ -67,6 +78,25 @@ function Semana({ treinos, alternarFeito }) {
         <Resumo numero={reais.length - feitos.length} rotulo="a fazer" />
         <Resumo numero={tempo} rotulo="tempo na semana" />
       </View>
+
+      {/* Avisos das conexões */}
+      {(apps.garmin.conectado || apps.treinus.conectado) && (
+        <View style={estilos.faixa}>
+          {apps.treinus.conectado && (
+            <Text style={estilos.faixaTexto}>📋 Plano da semana vindo do Treinus · {assessoriaTreinus.nome}</Text>
+          )}
+          {apps.garmin.conectado && (
+            <Text style={estilos.faixaTexto}>
+              {apps.garmin.real
+                ? `⌚ ${atividadesGarmin.length} atividades reais do seu Garmin (atualizado em ${apps.garmin.ultimaSync})`
+                : `⌚ Treinos feitos importados do Garmin às ${apps.garmin.ultimaSync}`}
+            </Text>
+          )}
+        </View>
+      )}
+      {!apps.garmin.conectado && !apps.treinus.conectado && (
+        <Text style={estilos.dicaConexao}>💡 Conecte o Garmin e o Treinus no seu Perfil para importar seus treinos.</Text>
+      )}
 
       {/* Calendário da semana: toque num dia para abrir o treino dele */}
       <View style={estilos.calendario}>
@@ -108,6 +138,21 @@ function Semana({ treinos, alternarFeito }) {
                   <Text style={estilos.treinoSub}>—</Text>
                 )}
               </View>
+              {/* Etiqueta do Treinus e números do Garmin */}
+              {info && apps.treinus.conectado && (
+                <Text style={estilos.etiquetaTreinus}>📋 Treinus · planejado por {assessoriaTreinus.treinador}</Text>
+              )}
+              {info && apps.garmin.conectado && !apps.garmin.real && t.feito && dadosGarmin[t.id] && (
+                <View style={estilos.garmin}>
+                  <Text style={estilos.garminTitulo}>⌚ Garmin</Text>
+                  <View style={estilos.garminLinha}>
+                    <Metrica rotulo="Distância" valor={dadosGarmin[t.id].distancia} />
+                    <Metrica rotulo="Ritmo" valor={dadosGarmin[t.id].pace} />
+                    <Metrica rotulo="FC média" valor={dadosGarmin[t.id].fc} />
+                    <Metrica rotulo="Calorias" valor={dadosGarmin[t.id].calorias} />
+                  </View>
+                </View>
+              )}
               <TouchableOpacity onPress={() => setAberto(estaAberto ? null : t.id)}>
                 <Text style={estilos.verDetalhes}>{estaAberto ? 'Ocultar detalhes ▴' : 'Ver detalhes ▾'}</Text>
               </TouchableOpacity>
@@ -125,7 +170,45 @@ function Semana({ treinos, alternarFeito }) {
         })}
         <Nota>Calendário fictício, só de exemplo. Toque em "Feito / A fazer" para mudar o status.</Nota>
       </Cartao>
+
+      {/* Atividades reais do Garmin (aparecem depois de rodar "npm run garmin") */}
+      {apps.garmin.real && (
+        <Cartao>
+          <TituloSecao>⌚ Minhas atividades no Garmin</TituloSecao>
+          {atividadesGarmin.slice(0, 15).map((a, i) => {
+            const m = modalidades[a.modalidade];
+            return (
+              <View key={a.id} style={[estilos.treinoLinha, { paddingVertical: 10 }, i > 0 && estilos.bordaTopo]}>
+                <Text style={{ fontSize: 20, width: 40, textAlign: 'center' }}>{m ? m.emoji : a.modalidade === 'triathlon' ? '🏅' : '💪'}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={estilos.treinoTitulo}>{a.nome}</Text>
+                  <Text style={estilos.treinoSub}>
+                    {formatarData(a.data)}
+                    {a.distanciaKm ? ` · ${String(a.distanciaKm).replace('.', ',')} km` : ''}
+                    {a.duracaoMin ? ` · ${a.duracaoMin} min` : ''}
+                  </Text>
+                  {(a.fcMedia || a.calorias) && (
+                    <Text style={estilos.treinoSub}>
+                      {a.fcMedia ? `❤️ ${a.fcMedia} bpm` : ''}{a.fcMedia && a.calorias ? '  ' : ''}{a.calorias ? `🔥 ${a.calorias} kcal` : ''}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+          <Nota>Dados reais da sua conta Garmin Connect.</Nota>
+        </Cartao>
+      )}
     </>
+  );
+}
+
+function Metrica({ rotulo, valor }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Text style={estilos.metricaValor}>{valor}</Text>
+      <Text style={estilos.metricaRotulo}>{rotulo}</Text>
+    </View>
   );
 }
 
@@ -187,6 +270,15 @@ function Estatisticas({ treinos }) {
 }
 
 const estilos = StyleSheet.create({
+  faixa: { backgroundColor: cores.marinho, borderRadius: 12, padding: 12, marginBottom: 14, gap: 4 },
+  faixaTexto: { fontFamily: fontes.textoMedio, fontSize: 12, color: '#fff' },
+  dicaConexao: { fontFamily: fontes.texto, fontSize: 12, color: cores.marinho, backgroundColor: cores.azulSuave, borderRadius: 10, padding: 10, marginBottom: 14 },
+  etiquetaTreinus: { fontFamily: fontes.textoMedio, fontSize: 11, color: '#E4572E', marginLeft: 52, marginTop: 6 },
+  garmin: { backgroundColor: '#EAF5FC', borderRadius: 10, padding: 10, marginLeft: 52, marginTop: 8 },
+  garminTitulo: { fontFamily: fontes.textoForte, fontSize: 11, color: '#007CC3', marginBottom: 6 },
+  garminLinha: { flexDirection: 'row', gap: 6 },
+  metricaValor: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.texto },
+  metricaRotulo: { fontFamily: fontes.texto, fontSize: 9.5, color: cores.cinza, textTransform: 'uppercase' },
   resumo: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   resumoItem: { flex: 1, backgroundColor: cores.branco, borderWidth: 1, borderColor: cores.linha, borderRadius: 12, padding: 12, alignItems: 'center' },
   resumoNumero: { fontFamily: fontes.tituloForte, fontSize: 19, color: cores.marinho },

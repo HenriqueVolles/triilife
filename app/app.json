@@ -22,6 +22,12 @@
     },
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "df3854a4-8a91-4c12-b496-f1ce40b30644"
+      }
+    },
+    "owner": "volles"
   }
 }

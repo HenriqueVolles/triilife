@@ -222,3 +222,32 @@ export const respostasCoach = [
 ];
 export const respostaPadraoCoach =
   'Boa pergunta! Posso dar dicas sobre natação, pedal, corrida, provas, recuperação e alimentação. Tente perguntar algo como "como melhorar na natação?".';
+
+// ---------- GARMIN E TREINUS (dados simulados) ----------
+export const infoApps = {
+  garmin: {
+    nome: 'Garmin Connect',
+    emoji: '⌚',
+    cor: '#007CC3',
+    descricao: 'Importa automaticamente os treinos feitos no seu relógio: distância, pace, frequência cardíaca e calorias.',
+  },
+  treinus: {
+    nome: 'Treinus',
+    emoji: '📋',
+    cor: '#E4572E',
+    descricao: 'Traz para o calendário os treinos que sua assessoria planejou para você no Treinus.',
+  },
+};
+
+// Dados que "chegariam" do relógio Garmin para os treinos já feitos (pelo id do treino).
+export const dadosGarmin = {
+  t1: { distancia: '1,2 km', pace: '2:12 /100m', fc: '138 bpm', calorias: '310 kcal' },
+  t2: { distancia: '5,0 km', pace: '6:24 /km', fc: '152 bpm', calorias: '360 kcal' },
+  t3: { distancia: '40,3 km', pace: '30,1 km/h', fc: '141 bpm', calorias: '890 kcal' },
+  t5: { distancia: '0,8 km', pace: '2:08 /100m', fc: '135 bpm', calorias: '220 kcal' },
+  t6: { distancia: '70,4 km', pace: '29,6 km/h', fc: '139 bpm', calorias: '1.540 kcal' },
+  t7: { distancia: '8,1 km', pace: '6:02 /km', fc: '158 bpm', calorias: '590 kcal' },
+};
+
+// Quem planejou cada treino no Treinus.
+export const assessoriaTreinus = { nome: 'Assessoria RunFast', treinador: 'Prof. Sabrina Lopes' };
