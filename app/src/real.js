@@ -4,6 +4,7 @@
 // no modo demonstração (sem login).
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import { supabase } from './supabase';
 import { useConta } from './conta';
 
@@ -51,7 +52,12 @@ export function ProvedorReal({ children }) {
   useEffect(() => {
     setTreinos([]); setAmizades([]); setTotalPosts(0); setCarregado(false);
     recarregar();
-  }, [recarregar]);
+    if (!meuId) return undefined;
+    // Atualiza sozinho a cada minuto e quando você volta para o app (novos pedidos de treino etc.).
+    const relogio = setInterval(recarregar, 60000);
+    const ouvinte = AppState.addEventListener('change', (estado) => { if (estado === 'active') recarregar(); });
+    return () => { clearInterval(relogio); ouvinte.remove(); };
+  }, [recarregar, meuId]);
 
   // ---------- TREINOS ----------
   async function adicionarTreino({ data, modalidade, titulo, duracao, comQuem, notas, feito }) {
@@ -62,6 +68,15 @@ export function ProvedorReal({ children }) {
     const { data: nova, error } = await supabase.from('training_log').insert(linha).select().single();
     if (error) throw error;
     setTreinos((ts) => [nova, ...ts]);
+  }
+  async function editarTreino(id, { data, modalidade, titulo, duracao, comQuem, notas, feito }) {
+    const mudanca = {
+      date: data, modality: modalidade, title: titulo || null, duration_min: duracao || null,
+      partner: comQuem || null, notes: notas || null, done: !!feito,
+    };
+    const { error } = await supabase.from('training_log').update(mudanca).eq('id', id);
+    if (error) throw error;
+    setTreinos((ts) => ts.map((x) => (x.id === id ? { ...x, ...mudanca } : x)));
   }
   async function alternarFeito(id) {
     const t = treinos.find((x) => x.id === id);
@@ -105,7 +120,7 @@ export function ProvedorReal({ children }) {
 
   return (
     <ContextoReal.Provider value={{
-      meuId, carregado, recarregar, treinos, adicionarTreino, alternarFeito, apagarTreino,
+      meuId, carregado, recarregar, treinos, adicionarTreino, editarTreino, alternarFeito, apagarTreino,
       amizades, parceiros, recebidos, enviados, statusCom, convidar, responder, totalPosts, setTotalPosts,
     }}>
       {children}

@@ -1,7 +1,8 @@
 // PERFIL (conta real): começa do zero. XP, números e conquistas são calculados
 // a partir do que você realmente fez no app. Metas, provas e equipamentos você mesmo adiciona.
 import { useState } from 'react';
-import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, Modal } from 'react-native';
+import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, RefreshControl } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Avatar from '../../components/Avatar';
 import { Cartao, TituloSecao, Nota, BarraNivel, Botao, Vazio } from '../../components/Ui';
@@ -14,8 +15,10 @@ import { cores, fontes } from '../../tema';
 export default function PerfilReal() {
   const eu = useEu();
   const abrirConta = useAbrirConta();
-  const { treinos, parceiros, totalPosts } = useReal();
+  const { treinos, parceiros, enviados, totalPosts, recarregar } = useReal();
+  const navegar = useNavigation().navigate;
   const [editando, setEditando] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
   const metas = useListaLocal('metas');
   const provas = useListaLocal('provas');
   const equipamentos = useListaLocal('equipamentos');
@@ -32,7 +35,8 @@ export default function PerfilReal() {
   const ganhas = conquistas.filter((c) => c.ok).length;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: cores.fundo }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: cores.fundo }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      refreshControl={<RefreshControl refreshing={atualizando} onRefresh={async () => { setAtualizando(true); await recarregar(); setAtualizando(false); }} />}>
       <LinearGradient colors={[cores.marinho, cores.marinho2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={estilos.caixaXp}>
         <View style={estilos.seloXp}><Text style={estilos.seloXpTexto}>{xp.nivel}</Text></View>
         <View style={{ flex: 1 }}>
@@ -44,6 +48,13 @@ export default function PerfilReal() {
           {xp.total === 0 && <Text style={estilos.xpDica}>Ganhe XP: treino feito +20 · parceiro +30 · post +10</Text>}
         </View>
       </LinearGradient>
+
+      <PrimeirosPassos passos={[
+        { feito: !!eu.bio, texto: 'Escreva uma frase sobre você', onPress: () => setEditando(true) },
+        { feito: treinos.length > 0, texto: 'Cadastre seu primeiro treino', onPress: () => navegar('Treinos') },
+        { feito: parceiros.length > 0 || enviados.length > 0, texto: 'Encontre um parceiro de treino', onPress: () => navegar('Amigos') },
+        { feito: totalPosts > 0, texto: 'Faça seu primeiro post', onPress: () => navegar('Social') },
+      ]} />
 
       <Cartao>
         <View style={estilos.cabecalho}>
@@ -127,6 +138,26 @@ export default function PerfilReal() {
   );
 }
 
+// Lista de "primeiros passos" para conta nova. Some quando tudo estiver feito.
+function PrimeirosPassos({ passos }) {
+  const feitos = passos.filter((p) => p.feito).length;
+  if (feitos === passos.length) return null;
+  return (
+    <Cartao style={{ borderColor: cores.dourado }}>
+      <TituloSecao>🚀 Primeiros passos · {feitos} de {passos.length}</TituloSecao>
+      <View style={estilos.passosTrilho}><View style={[estilos.passosCheio, { width: `${(feitos / passos.length) * 100}%` }]} /></View>
+      {passos.map((p, i) => (
+        <TouchableOpacity key={p.texto} disabled={p.feito} onPress={p.onPress}
+          style={[estilos.item, i === passos.length - 1 && estilos.semBorda]}>
+          <View style={[estilos.check, p.feito && estilos.checkFeito]}>{p.feito && <Text style={estilos.checkTexto}>✓</Text>}</View>
+          <Text style={[estilos.itemTexto, p.feito && estilos.riscado]}>{p.texto}</Text>
+          {!p.feito && <Text style={estilos.mais}>›</Text>}
+        </TouchableOpacity>
+      ))}
+    </Cartao>
+  );
+}
+
 function Numero({ valor, rotulo }) {
   return (
     <View style={estilos.numero}>
@@ -205,6 +236,8 @@ const estilos = StyleSheet.create({
   numero: { flex: 1, backgroundColor: cores.branco, borderWidth: 1, borderColor: cores.linha, borderRadius: 12, padding: 12, alignItems: 'center' },
   numeroValor: { fontFamily: fontes.tituloForte, fontSize: 20, color: cores.marinho },
   numeroRotulo: { fontFamily: fontes.texto, fontSize: 10, color: cores.cinza, textTransform: 'uppercase', textAlign: 'center', marginTop: 2 },
+  passosTrilho: { height: 6, backgroundColor: '#EEF2FB', borderRadius: 99, overflow: 'hidden', marginBottom: 6 },
+  passosCheio: { height: '100%', backgroundColor: cores.dourado, borderRadius: 99 },
   tituloLinha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   mais: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.azul },
   vazio: { fontFamily: fontes.texto, fontSize: 12.5, color: cores.cinza, paddingVertical: 8 },
