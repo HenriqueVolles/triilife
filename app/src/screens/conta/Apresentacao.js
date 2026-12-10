@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { cores, fontes } from '../../tema';
-import { planoPro } from '../../app-info';
+import { planoFree, planoPro } from '../../app-info';
 
 // No celular a animação roda "por fora" do JavaScript (mais lisa). No navegador isso não existe.
 const NATIVO = Platform.OS !== 'web';
@@ -340,9 +340,9 @@ function PaginaApp({ ativo, semAnimacao }) {
 // ---------- PÁGINA 5: planos ----------
 // Só o grátis existe de verdade hoje. Os pagos aparecem como "em breve" (nada é cobrado).
 const planos = [
-  { nome: 'Tri Life Free', preco: 'Grátis', detalhe: 'para sempre', itens: ['Perfil, parceiros, treinos e rede social'], agora: true },
-  { nome: planoPro.nome, preco: planoPro.preco.replace('/mês', ''), detalhe: 'por mês', itens: ['Plano alimentar completo e estatísticas'] },
-  { nome: 'Clube Parceiro', preco: 'R$ 500', detalhe: 'por mês', itens: ['Painel para clubes e assessorias'] },
+  { nome: planoFree.nome, preco: 'Grátis', detalhe: 'para sempre', itens: planoFree.beneficios.map((b) => b.curto), agora: true },
+  { nome: planoPro.nome, preco: planoPro.preco.replace('/mês', ''), detalhe: 'por mês', itens: planoPro.beneficios.map((b) => b.curto), completo: true },
+  { nome: 'Clube Parceiro', preco: 'R$ 500', detalhe: 'por mês, para clubes e assessorias', itens: [] },
 ];
 
 function PaginaPlanos({ ativo, semAnimacao, telaLarga }) {
@@ -350,13 +350,10 @@ function PaginaPlanos({ ativo, semAnimacao, telaLarga }) {
   return (
     <View>
       <Animated.Text style={[estilos.tituloPagina, surgir(v, 0, 0.25)]}>Comece de graça.</Animated.Text>
-      <Animated.Text style={[estilos.paragrafo, surgir(v, 0.08, 0.3)]}>
-        Hoje tudo é gratuito. Os planos pagos ainda não estão à venda.
-      </Animated.Text>
       {planos.map((p, i) => {
         const de = 0.18 + i * 0.18;
         return (
-          <Animated.View key={p.nome} style={[p.agora ? estilos.planoAgora : estilos.plano, surgir(v, de, de + 0.3)]}>
+          <Animated.View key={p.nome} style={[p.agora ? estilos.planoAgora : estilos.plano, p.completo && estilos.planoCompleto, surgir(v, de, de + 0.3)]}>
             <View style={estilos.planoTopo}>
               <Text style={[estilos.planoNome, p.agora && { color: cores.marinho }]}>{p.nome}</Text>
               {p.agora
@@ -366,12 +363,14 @@ function PaginaPlanos({ ativo, semAnimacao, telaLarga }) {
             <Text style={[estilos.planoPreco, p.agora && { color: cores.marinho }]}>
               {p.preco} <Text style={[estilos.planoDetalhe, p.agora && { color: cores.cinza }]}>{p.detalhe}</Text>
             </Text>
+            <View style={estilos.planoItens}>
             {p.itens.map((item) => (
-              <View key={item} style={estilos.planoItem}>
+              <View key={item} style={[estilos.planoItem, p.itens.length > 1 && estilos.planoItemMetade]}>
                 <Ionicons name="checkmark" size={15} color={p.agora ? cores.verde : cores.ceu} style={{ marginTop: 1 }} />
                 <Text style={[estilos.planoItemTexto, p.agora && { color: cores.texto }]}>{item}</Text>
               </View>
             ))}
+            </View>
           </Animated.View>
         );
       })}
@@ -445,7 +444,10 @@ const estilos = StyleSheet.create({
   planoNome: { fontFamily: fontes.titulo, fontSize: 15, color: '#fff' },
   planoPreco: { fontFamily: fontes.tituloForte, fontSize: 20, color: '#fff', marginTop: 0, marginBottom: 4 },
   planoDetalhe: { fontFamily: fontes.texto, fontSize: 12.5, color: branco70 },
-  planoItem: { flexDirection: 'row', gap: 6, marginTop: 3 },
+  planoItens: { flexDirection: 'row', flexWrap: 'wrap' },
+  planoItem: { flexDirection: 'row', gap: 6, marginTop: 3, width: '100%', paddingRight: 6 },
+  planoItemMetade: { width: '50%' },
+  planoCompleto: { borderColor: cores.dourado, borderWidth: 1.5 },
   planoItemTexto: { fontFamily: fontes.texto, fontSize: 13, lineHeight: 18, color: branco70, flex: 1 },
   seloAgora: { backgroundColor: cores.verdeSuave, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 },
   seloAgoraTexto: { fontFamily: fontes.textoForte, fontSize: 11, color: cores.verde },
