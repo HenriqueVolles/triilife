@@ -15,7 +15,7 @@ const CHAVE_PREFS = 'trilife:preferencias';
 const prefsIniciais = { lembretes: true, matches: true, comunidade: false, resumoSemanal: true };
 
 export default function ContaScreen({ aoFechar, abrirEm }) {
-  const { configurado, sessao, sair, alterarSenha, excluirConta, meusDados } = useConta();
+  const { configurado, sessao, modoDemo, sairDaDemo, sair, alterarSenha, excluirConta, meusDados } = useConta();
   const [baixando, setBaixando] = useState(false);
   const eu = useEu();
   const [janela, setJanela] = useState(abrirEm || null); // 'editar' | 'senha' | 'ajuda' | 'privacidade' | 'termos' | 'pro'
@@ -159,6 +159,12 @@ export default function ContaScreen({ aoFechar, abrirEm }) {
           <Secao titulo="Sessão">
             <Item icone="log-out-outline" texto="Sair da conta" onPress={pedirSair} />
             <Item icone="trash-outline" texto="Excluir conta" onPress={pedirExclusao} perigo ultimo />
+          </Secao>
+        )}
+
+        {configurado && !sessao && modoDemo && (
+          <Secao titulo="Demonstração">
+            <Item icone="person-add-outline" texto="Criar minha conta ou entrar" onPress={() => { aoFechar && aoFechar(); sairDaDemo(); }} ultimo />
           </Secao>
         )}
 

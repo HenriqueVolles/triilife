@@ -94,11 +94,11 @@ export default function App() {
 
 // PORTARIA: decide qual tela mostrar.
 // - Supabase não configurado -> app de demonstração direto
-// - sem login -> tela Entrar
+// - sem login -> tela Entrar (ou a demonstração, se tocou em "Começar agora")
 // - logado mas sem perfil -> tela para criar o perfil
 // - tudo certo -> o app com as abas
 function Portaria() {
-  const { configurado, sessao, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
+  const { configurado, sessao, modoDemo, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
   const [contaAberta, setContaAberta] = useState(false);
   // Pedidos de treino esperando sua resposta: aparecem como número no ícone de Amigos.
   const pedidosPendentes = useReal().recebidos.filter((p) => p.status === 'pending').length;
@@ -110,8 +110,8 @@ function Portaria() {
         </View>
       );
     }
-    if (!sessao) return <><StatusBar style="light" /><Entrar /></>;
-    if (!perfil) return <><StatusBar style="dark" /><EditarPerfil /></>;
+    if (!sessao && !modoDemo) return <><StatusBar style="light" /><Entrar /></>;
+    if (sessao && !perfil) return <><StatusBar style="dark" /><EditarPerfil /></>;
   }
   return (
     <ContextoAbrirConta.Provider value={() => setContaAberta(true)}>
