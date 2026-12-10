@@ -51,6 +51,7 @@ function AmigosDemo() {
 
 // ---------- SUGESTÕES (matches) ----------
 function Sugestoes({ enviarConvite, jaConvidou }) {
+  const eu = useEu();
   const [modalidade, setModalidade] = useState('todas');
   const [nivelMinimo, setNivelMinimo] = useState(1);
   const [pulados, setPulados] = useState([]);
@@ -91,6 +92,13 @@ function Sugestoes({ enviarConvite, jaConvidou }) {
                   <Text style={estilos.nome}>{m.nome}</Text>
                   <Text style={estilos.sub}>{m.cidade} · {m.km.toString().replace('.', ',')} km</Text>
                   <Text style={estilos.destaque}>{info.emoji} {info.nome} · Nível {m.niveis[m.modalidade]}</Text>
+                  {(() => {
+                    // Ajudante: topa ajudar e é mais forte que você nessa modalidade.
+                    const ajuda = (m.ajudaEm || []).filter((x) => m.niveis[x] > (eu.niveis[x] || 0));
+                    return ajuda.length > 0 && (
+                      <Text style={estilos.ajudante}>🤝 Pode te ajudar em {ajuda.map((x) => modalidades[x].nome).join(' e ')}</Text>
+                    );
+                  })()}
                 </View>
                 <View style={estilos.compat}>
                   <Text style={estilos.compatValor}>{m.compat}%</Text>
@@ -265,6 +273,7 @@ function Pedidos({ recebidos, setRecebidos, enviados }) {
 }
 
 const estilos = StyleSheet.create({
+  ajudante: { alignSelf: 'flex-start', marginTop: 4, fontFamily: fontes.textoForte, fontSize: 11, color: cores.douradoTexto, backgroundColor: cores.dourado, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   linhaPessoa: { paddingVertical: 12 },
   bordaTopo: { borderTopWidth: 1, borderTopColor: cores.linha },
