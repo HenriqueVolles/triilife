@@ -10,9 +10,10 @@ import { mascaraCpf, cpfValido, soNumeros, mascaraData, dataParaIso } from '../.
 const generos = [['masculino', 'Masculino'], ['feminino', 'Feminino'], ['outro', 'Outro'], ['nao_informar', 'Prefiro não dizer']];
 
 // TELA DE ENTRAR / CRIAR CONTA (e-mail e senha)
-export default function Entrar() {
+// modoInicial: 'entrar' ou 'cadastrar' (vem da tela de apresentação). aoVoltar: volta para a apresentação.
+export default function Entrar({ modoInicial = 'entrar', aoVoltar }) {
   const { entrarNaDemo } = useConta();
-  const [modo, setModo] = useState('entrar'); // 'entrar' ou 'cadastrar'
+  const [modo, setModo] = useState(modoInicial); // 'entrar' ou 'cadastrar'
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [senha2, setSenha2] = useState('');
@@ -174,6 +175,11 @@ export default function Entrar() {
     <LinearGradient colors={[cores.marinho, cores.marinho2]} style={{ flex: 1 }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={estilos.centro} keyboardShouldPersistTaps="handled">
+          {aoVoltar && (
+            <TouchableOpacity onPress={aoVoltar} style={estilos.voltar} accessibilityRole="button" hitSlop={10}>
+              <Text style={estilos.voltarTexto}>‹ Conhecer o Tri Life</Text>
+            </TouchableOpacity>
+          )}
           <Text style={estilos.logo}>🏅 Tri Life</Text>
           <Text style={estilos.slogan}>Nade, pedale, corra. Evolua em comunidade.</Text>
 
@@ -265,6 +271,8 @@ function traduzirErro(m = '') {
 }
 
 const estilos = StyleSheet.create({
+  voltar: { alignSelf: 'flex-start', marginBottom: 18, marginTop: 8 },
+  voltarTexto: { fontFamily: fontes.textoMedio, fontSize: 14, color: cores.ceu },
   divisor: { height: 1, backgroundColor: cores.linha, marginTop: 18, marginBottom: 14 },
   botaoDemo: { borderWidth: 1.5, borderColor: cores.marinho, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
   botaoDemoTexto: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.marinho },
