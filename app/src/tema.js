@@ -9,7 +9,7 @@ export const cores = {
   dourado: '#D4AF37',
   douradoTexto: '#1C1400',
   texto: '#17233B',
-  cinza: '#6B7897',
+  cinza: '#5F6B8A',
   linha: '#E7ECF5',
   fundo: '#F5F7FC',
   branco: '#FFFFFF',

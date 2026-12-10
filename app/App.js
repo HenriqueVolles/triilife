@@ -70,7 +70,8 @@ export default function App() {
   const [fontesProntas] = useFonts({ Poppins_700Bold, Poppins_800ExtraBold, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
 
   // Enquanto as fontes carregam, mostra uma tela azul com um "carregando".
-  if (!fontesProntas) {
+  // No navegador não espera: mostra o app na hora e troca a letra quando a fonte chega (abre mais rápido).
+  if (!fontesProntas && Platform.OS !== 'web') {
     return (
       <View style={{ flex: 1, backgroundColor: cores.marinho, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={cores.dourado} size="large" />
