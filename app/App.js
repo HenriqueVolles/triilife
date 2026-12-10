@@ -21,6 +21,7 @@ import { ProvedorConexoes } from './src/conexoes';
 import { ProvedorConta, useConta } from './src/conta';
 import { ProvedorReal, useReal } from './src/real';
 import Entrar from './src/screens/conta/Entrar';
+import Apresentacao from './src/screens/conta/Apresentacao';
 import EditarPerfil from './src/screens/conta/EditarPerfil';
 import ContaScreen, { Folha, AlterarSenha } from './src/screens/ContaScreen';
 import Avatar from './src/components/Avatar';
@@ -97,12 +98,16 @@ export default function App() {
 
 // PORTARIA: decide qual tela mostrar.
 // - Supabase não configurado -> app de demonstração direto
-// - sem login -> tela Entrar (ou a demonstração, se tocou em "Começar agora")
+// - sem login -> primeiro a Apresentação (como funciona e planos), depois Entrar / Criar conta
+//   (ou a demonstração, se tocou em "Ver o app com dados de exemplo")
 // - logado mas sem perfil -> tela para criar o perfil
 // - tudo certo -> o app com as abas
 function Portaria() {
-  const { configurado, sessao, modoDemo, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
+  const { configurado, sessao, modoDemo, entrarNaDemo, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
   const [contaAberta, setContaAberta] = useState(false);
+  // Sem login: 'apresentacao' (ao abrir o app), depois 'entrar' ou 'cadastrar'.
+  // Quem sai da conta volta direto para "Entrar", sem ver a apresentação de novo.
+  const [etapa, setEtapa] = useState('apresentacao');
   // Pedidos de treino esperando sua resposta: aparecem como número no ícone de Amigos.
   const pedidosPendentes = useReal().recebidos.filter((p) => p.status === 'pending').length;
   if (configurado) {
@@ -113,7 +118,15 @@ function Portaria() {
         </View>
       );
     }
-    if (!sessao && !modoDemo) return <><StatusBar style="light" /><Entrar /></>;
+    if (!sessao && !modoDemo) {
+      if (etapa === 'apresentacao') {
+        return (<><StatusBar style="light" />
+          <Apresentacao aoCriarConta={() => setEtapa('cadastrar')} aoEntrar={() => setEtapa('entrar')}
+            aoVerDemo={() => { setEtapa('entrar'); entrarNaDemo(); }} /></>);
+      }
+      // "key" faz a tela Entrar recomeçar no modo certo (entrar ou cadastrar).
+      return <><StatusBar style="light" /><Entrar key={etapa} modoInicial={etapa} aoVoltar={() => setEtapa('apresentacao')} /></>;
+    }
     if (sessao && !perfil) return <><StatusBar style="dark" /><EditarPerfil /></>;
   }
   return (
