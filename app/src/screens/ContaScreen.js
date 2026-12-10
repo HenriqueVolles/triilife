@@ -8,7 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Avatar from '../components/Avatar';
 import EditarPerfil from './conta/EditarPerfil';
 import { useConta, useEu } from '../conta';
-import { SUPORTE_EMAIL, SUPORTE_INSTAGRAM, VERSAO, planoPro, perguntasFrequentes, textoPrivacidade, textoTermos } from '../app-info';
+import { SUPORTE_EMAIL, SUPORTE_INSTAGRAM, VERSAO, planoFree, planoPro, perguntasFrequentes, textoPrivacidade, textoTermos } from '../app-info';
 import { cores, fontes } from '../tema';
 
 const CHAVE_PREFS = 'trilife:preferencias';
@@ -115,7 +115,7 @@ export default function ContaScreen({ aoFechar, abrirEm }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View>
                 <Text style={estilos.planoRotulo}>SEU PLANO</Text>
-                <Text style={estilos.planoNome}>Tri Life Grátis</Text>
+                <Text style={estilos.planoNome}>{planoFree.nome}</Text>
               </View>
               <View style={estilos.planoSelo}><Text style={estilos.planoSeloTexto}>ATIVO</Text></View>
             </View>
@@ -190,11 +190,14 @@ export default function ContaScreen({ aoFechar, abrirEm }) {
       <Folha visivel={janela === 'pro'} titulo={planoPro.nome} aoFechar={() => setJanela(null)}>
         <Text style={estilos.proPreco}>{planoPro.preco}</Text>
         {planoPro.beneficios.map((b) => (
-          <View key={b} style={estilos.proLinha}>
+          <View key={b.texto} style={estilos.proLinha}>
             <Ionicons name="checkmark-circle" size={18} color={cores.verde} />
-            <Text style={estilos.proTexto}>{b}</Text>
+            <Text style={estilos.proTexto}>{b.texto}</Text>
           </View>
         ))}
+        <Text style={estilos.notaPequena}>
+          No grátis ({planoFree.beneficios.map((b) => b.curto.toLowerCase()).join(', ')}) você já conhece o Tri Life e acha parceiros.
+        </Text>
         <TouchableOpacity
           style={[estilos.botaoGrande, avisarPro && { backgroundColor: cores.verdeSuave }]}
           onPress={() => { setAvisarPro(true); AsyncStorage.setItem('trilife:avisarPro', 'sim'); }}>

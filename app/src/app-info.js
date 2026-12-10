@@ -4,16 +4,29 @@ export const SUPORTE_EMAIL = '';
 export const SUPORTE_INSTAGRAM = ''; // ex.: 'trilife.app' (sem @)
 export const VERSAO = '1.1.0';
 
-// Plano pago (ainda não cobra nada: só mostra como seria).
+// PLANOS (ainda não cobra nada e nada fica bloqueado no app: só mostra como vai ser).
+// Free: para conhecer e achar parceiros. Pro: a experiência completa.
+// "curto" = texto pequeno usado na tela de apresentação.
+export const planoFree = {
+  nome: 'Tri Life Free',
+  beneficios: [
+    { texto: 'Perfil com seus níveis de 1 a 5 em natação, pedal e corrida', curto: 'Perfil e níveis' },
+    { texto: 'Buscar atletas e ajudantes na sua cidade', curto: 'Achar parceiros' },
+    { texto: 'Até 3 pedidos de treino em dupla por mês', curto: '3 duplas por mês' },
+    { texto: 'Ver o feed da rede social e curtir os posts', curto: 'Ver o feed' },
+  ],
+};
+
 export const planoPro = {
   nome: 'Tri Life Pro',
   preco: 'R$ 19,90/mês',
   beneficios: [
-    'Plano alimentar completo para cada dia de treino',
-    'Matches ilimitados e filtros avançados',
-    'Estatísticas detalhadas do Garmin',
-    'Coach com planos de treino personalizados',
-    'Sem anúncios',
+    { texto: 'Treinos em dupla sem limite e calendário completo da semana', curto: 'Duplas sem limite' },
+    { texto: 'Rede social completa: postar treinos, comentar e participar de grupos e clubes', curto: 'Postar e grupos' },
+    { texto: 'Coach com planos de treino personalizados', curto: 'Coach pessoal' },
+    { texto: 'Plano alimentar completo para cada dia de treino', curto: 'Alimentação' },
+    { texto: 'Estatísticas de evolução e do Garmin', curto: 'Estatísticas' },
+    { texto: 'Mapa de atletas e filtros avançados', curto: 'Mapa e filtros' },
   ],
 };
 
