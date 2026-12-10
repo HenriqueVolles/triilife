@@ -7,7 +7,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts, Poppins_700Bold, Poppins_800ExtraBold } from '@expo-google-fonts/poppins';
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 
@@ -28,6 +28,15 @@ import { useEu } from './src/conta';
 import { ContextoAbrirConta } from './src/abrirConta';
 
 const Abas = createBottomTabNavigator();
+
+// No navegador usamos as mesmas fontes em versão leve (woff2, só letras do português): o site abre bem mais rápido.
+const fontesWeb = {
+  Poppins_700Bold: require('./assets/fonts-web/Poppins_700Bold.woff2'),
+  Poppins_800ExtraBold: require('./assets/fonts-web/Poppins_800ExtraBold.woff2'),
+  Inter_400Regular: require('./assets/fonts-web/Inter_400Regular.woff2'),
+  Inter_600SemiBold: require('./assets/fonts-web/Inter_600SemiBold.woff2'),
+  Inter_700Bold: require('./assets/fonts-web/Inter_700Bold.woff2'),
+};
 
 // Ícone de cada aba: [ativo, inativo].
 const icones = {
@@ -67,7 +76,7 @@ function BotaoConta({ onPress }) {
 }
 
 export default function App() {
-  const [fontesProntas] = useFonts({ Poppins_700Bold, Poppins_800ExtraBold, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
+  const [fontesProntas] = useFonts(Platform.OS === 'web' ? fontesWeb : { Poppins_700Bold, Poppins_800ExtraBold, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
 
   // Enquanto as fontes carregam, mostra uma tela azul com um "carregando".
   // No navegador não espera: mostra o app na hora e troca a letra quando a fonte chega (abre mais rápido).
