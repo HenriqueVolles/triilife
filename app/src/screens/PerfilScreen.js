@@ -73,7 +73,7 @@ function PerfilDemo() {
             </TouchableOpacity>
           </View>
         ) : (
-          <Nota>{configurado ? '' : 'Perfil de demonstração. Configure o Supabase para ter login e perfil próprios.'}</Nota>
+          <Nota>{configurado ? 'Perfil de exemplo. Toque no seu avatar lá em cima > Criar minha conta ou entrar, para ter o seu.' : 'Perfil de demonstração. Configure o Supabase para ter login e perfil próprios.'}</Nota>
         )}
       </Cartao>
 

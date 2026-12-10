@@ -10,7 +10,7 @@ import { useEu } from '../../conta';
 import EditarPerfil from '../conta/EditarPerfil';
 import { useAbrirConta } from '../../abrirConta';
 import { useReal, useListaLocal, calcularXp, calcularConquistas, recomendacoesPorNivel, diaIso } from '../../real';
-import { cores, fontes } from '../../tema';
+import { cores, fontes, modalidades } from '../../tema';
 
 export default function PerfilReal() {
   const eu = useEu();
@@ -71,6 +71,11 @@ export default function PerfilReal() {
         <BarraNivel modalidade="natacao" nivel={eu.niveis.natacao} />
         <BarraNivel modalidade="pedal" nivel={eu.niveis.pedal} />
         <BarraNivel modalidade="corrida" nivel={eu.niveis.corrida} />
+        {eu.ajudaEm?.length > 0 ? (
+          <Text style={estilos.ajudante}>🤝 Ajudante em {eu.ajudaEm.filter((m) => modalidades[m]).map((m) => modalidades[m].nome).join(' e ')}</Text>
+        ) : (
+          <TouchableOpacity onPress={() => setEditando(true)}><Text style={estilos.convite}>🤝 Seja ajudante de iniciantes na sua modalidade mais forte</Text></TouchableOpacity>
+        )}
         <View style={estilos.contato}>
           {!!eu.email && <Text style={estilos.contatoTexto}>📧 {eu.email}</Text>}
           {!!(eu.cidade || eu.disponibilidade) && <Text style={estilos.contatoTexto}>📍 {[eu.cidade, eu.disponibilidade].filter(Boolean).join(' · ')}</Text>}
@@ -210,6 +215,7 @@ function ListaEditavel({ titulo, lista, marcavel, textoMarcado, vazio, exemplo }
 }
 
 const estilos = StyleSheet.create({
+  ajudante: { alignSelf: 'flex-start', marginTop: 6, marginBottom: 4, fontFamily: fontes.textoForte, fontSize: 12, color: cores.douradoTexto, backgroundColor: cores.dourado, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 3, overflow: 'hidden' },
   caixaXp: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 14, padding: 16, marginBottom: 14 },
   seloXp: { width: 46, height: 46, borderRadius: 23, backgroundColor: cores.dourado, alignItems: 'center', justifyContent: 'center' },
   seloXpTexto: { fontFamily: fontes.tituloForte, fontSize: 17, color: cores.douradoTexto },

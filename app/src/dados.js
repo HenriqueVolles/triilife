@@ -61,17 +61,17 @@ export const evolucao = [
 // "modalidade" = em que a pessoa pode treinar com você; "compat" = compatibilidade (%).
 export const matches = [
   { nome: 'Juliana Preiss', x: 38, y: 32, cidade: 'Blumenau/SC', modalidade: 'natacao', compat: 92, km: 1.2,
-    niveis: { natacao: 4, pedal: 2, corrida: 3 }, bio: 'Nadadora desde criança, adoro ajudar iniciantes a perder o medo da água.' },
+    niveis: { natacao: 4, pedal: 2, corrida: 3 }, ajudaEm: ['natacao'], bio: 'Nadadora desde criança, adoro ajudar iniciantes a perder o medo da água.' },
   { nome: 'Eduardo Bazzi', x: 68, y: 58, cidade: 'Blumenau/SC', modalidade: 'pedal', compat: 88, km: 2.5,
     niveis: { natacao: 2, pedal: 3, corrida: 2 }, bio: 'Pedal é minha paixão, topo rodar em qualquer ritmo.' },
   { nome: 'Marina Schroeder', x: 60, y: 28, cidade: 'Blumenau/SC', modalidade: 'corrida', compat: 85, km: 0.8,
     niveis: { natacao: 2, pedal: 3, corrida: 3 }, bio: 'Corredora de rua buscando evoluir pro triathlon completo.' },
   { nome: 'Gustavo Lenzi', x: 15, y: 70, cidade: 'Gaspar/SC', modalidade: 'natacao', compat: 95, km: 6.1,
-    niveis: { natacao: 5, pedal: 3, corrida: 3 }, bio: 'Ex-atleta de natação, hoje treino triathlon por hobby.' },
+    niveis: { natacao: 5, pedal: 3, corrida: 3 }, ajudaEm: ['natacao'], bio: 'Ex-atleta de natação, hoje treino triathlon por hobby.' },
   { nome: 'Patrícia Fontana', x: 30, y: 75, cidade: 'Blumenau/SC', modalidade: 'pedal', compat: 70, km: 3.4,
     niveis: { natacao: 1, pedal: 2, corrida: 2 }, bio: 'Comecei a pedalar esse ano, buscando gente pra treinar junto.' },
   { nome: 'Vinícius Hahn', x: 82, y: 18, cidade: 'Indaial/SC', modalidade: 'corrida', compat: 90, km: 8.7,
-    niveis: { natacao: 3, pedal: 4, corrida: 5 }, bio: 'Maratonista evoluindo pro triathlon, forte em resistência.' },
+    niveis: { natacao: 3, pedal: 4, corrida: 5 }, ajudaEm: ['corrida', 'pedal'], bio: 'Maratonista evoluindo pro triathlon, forte em resistência.' },
 ];
 
 // ---------- AMIGOS ----------

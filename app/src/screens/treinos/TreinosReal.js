@@ -66,7 +66,7 @@ function Semana({ datas, treinos, semana, setSemana }) {
 
   function confirmarApagar(t) {
     const apagar = () => apagarTreino(t.id);
-    if (Platform.OS === 'web') { apagar(); return; }
+    if (Platform.OS === 'web') { if (window.confirm(`Apagar o treino "${t.title || modalidades[t.modality]?.nome}"?`)) apagar(); return; }
     Alert.alert('Apagar treino?', t.title || modalidades[t.modality]?.nome, [
       { text: 'Cancelar', style: 'cancel' }, { text: 'Apagar', style: 'destructive', onPress: apagar },
     ]);
@@ -83,7 +83,10 @@ function Semana({ datas, treinos, semana, setSemana }) {
       {/* Navegar entre semanas */}
       <View style={estilos.navSemana}>
         <TouchableOpacity onPress={() => { setSemana(semana - 1); setDiaEscolhido(null); }} style={estilos.seta}><Text style={estilos.setaTexto}>‹</Text></TouchableOpacity>
-        <Text style={estilos.navTitulo}>{titulo}</Text>
+        <TouchableOpacity disabled={semana === 0} onPress={() => { setSemana(0); setDiaEscolhido(null); }}>
+          <Text style={estilos.navTitulo}>{titulo}</Text>
+          {semana !== 0 && <Text style={estilos.voltarHoje}>voltar para hoje</Text>}
+        </TouchableOpacity>
         <TouchableOpacity onPress={() => { setSemana(semana + 1); setDiaEscolhido(null); }} style={estilos.seta}><Text style={estilos.setaTexto}>›</Text></TouchableOpacity>
       </View>
 
@@ -99,6 +102,7 @@ function Semana({ datas, treinos, semana, setSemana }) {
               <Text style={[estilos.diaNome, (ativo || iso === hojeIso) && { color: ativo ? '#fff' : cores.marinho }]}>{nomesDias[i]}</Text>
               <Text style={[estilos.diaNumero, ativo && { color: '#fff' }]}>{d.getDate()}</Text>
               <Text style={{ fontSize: 13 }}>{doDia[0] ? modalidades[doDia[0].modality]?.emoji : '·'}</Text>
+              {doDia.length > 1 && <Text style={[estilos.maisTreinos, ativo && { color: '#fff' }]}>+{doDia.length - 1}</Text>}
               {doDia.some((t) => t.done) && <View style={estilos.pontoFeito} />}
             </TouchableOpacity>
           );
@@ -319,6 +323,8 @@ function Estatisticas({ irParaSemana }) {
 }
 
 const estilos = StyleSheet.create({
+  voltarHoje: { fontFamily: fontes.textoMedio, fontSize: 11, color: cores.azul, textAlign: 'center' },
+  maisTreinos: { fontFamily: fontes.textoForte, fontSize: 9.5, color: cores.cinza },
   resumo: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   resumoItem: { flex: 1, backgroundColor: cores.branco, borderWidth: 1, borderColor: cores.linha, borderRadius: 12, padding: 12, alignItems: 'center' },
   resumoNumero: { fontFamily: fontes.tituloForte, fontSize: 19, color: cores.marinho },

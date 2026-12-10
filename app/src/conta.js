@@ -12,6 +12,7 @@ export function ProvedorConta({ children }) {
   const [perfil, setPerfil] = useState(null); // linha da tabela "athletes"
   const [carregando, setCarregando] = useState(supabaseConfigurado);
   const [recuperando, setRecuperando] = useState(false); // abriu o link de "esqueci minha senha"
+  const [modoDemo, setModoDemo] = useState(false); // tocou em "Começar agora" (demonstração sem conta)
 
   // Ao abrir o app: vê se já existe login salvo e fica "ouvindo" entradas e saídas.
   useEffect(() => {
@@ -22,6 +23,7 @@ export function ProvedorConta({ children }) {
     });
     const { data } = supabase.auth.onAuthStateChange((evento, novaSessao) => {
       setSessao(novaSessao);
+      if (novaSessao) setModoDemo(false);
       if (evento === 'PASSWORD_RECOVERY') setRecuperando(true);
     });
 
@@ -83,7 +85,7 @@ export function ProvedorConta({ children }) {
   }
 
   return (
-    <ContextoConta.Provider value={{ configurado: supabaseConfigurado, sessao, perfil, carregando, salvarPerfil, sair, alterarSenha, excluirConta, meusDados, recuperando, setRecuperando }}>
+    <ContextoConta.Provider value={{ configurado: supabaseConfigurado, sessao, modoDemo, entrarNaDemo: () => setModoDemo(true), sairDaDemo: () => setModoDemo(false), perfil, carregando, salvarPerfil, sair, alterarSenha, excluirConta, meusDados, recuperando, setRecuperando }}>
       {children}
     </ContextoConta.Provider>
   );
@@ -131,6 +133,7 @@ export function useEu() {
     disponibilidade: perfil.availability || '',
     email: perfil.contact || sessao?.user?.email || '',
     niveis,
+    ajudaEm: perfil.ajuda_em || [],
     descricao: descricaoPorNivel(niveis),
   };
 }

@@ -1,13 +1,19 @@
 // SOCIAL (conta real): o feed mostra só posts de pessoas reais do Tri Life.
 // Começa vazio. Posts, curtidas e comentários ficam salvos no Supabase.
 import { useState, useEffect, useCallback } from 'react';
-import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, RefreshControl } from 'react-native';
+import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, RefreshControl, Alert } from 'react-native';
 import Avatar from '../../components/Avatar';
 import { Cartao, Nota, Botao, AbasInternas, Status, Vazio } from '../../components/Ui';
 import { useEu } from '../../conta';
 import { useReal } from '../../real';
 import { supabase } from '../../supabase';
 import { cores, fontes, modalidades } from '../../tema';
+
+// Pergunta antes de apagar (no navegador usa a janela de confirmação do próprio navegador).
+function confirmarApagar(titulo, acao) {
+  if (Platform.OS === 'web') { if (window.confirm(titulo)) acao(); return; }
+  Alert.alert(titulo, 'Não dá para desfazer.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Apagar', style: 'destructive', onPress: acao }]);
+}
 
 // "há 5 min", "há 2 dias"...
 function tempoAtras(iso) {
@@ -49,7 +55,7 @@ function Feed() {
 
   const carregar = useCallback(async () => {
     const { data, error } = await supabase.from('posts')
-      .select('*, post_likes(athlete_id), post_comments(id, author_name, text, created_at)')
+      .select('*, post_likes(athlete_id), post_comments(id, author_id, author_name, text, created_at)')
       .order('created_at', { ascending: false }).limit(50);
     if (error) { setErro('Não consegui carregar o feed. Puxe para baixo para tentar de novo.'); setPosts([]); return; }
     setErro('');
@@ -79,14 +85,22 @@ function Feed() {
   }
   async function comentar(p, t) {
     const { data, error } = await supabase.from('post_comments')
-      .insert({ post_id: p.id, author_id: meuId, author_name: eu.nome, text: t }).select('id, author_name, text, created_at').single();
-    if (error) return;
+      .insert({ post_id: p.id, author_id: meuId, author_name: eu.nome, text: t }).select('id, author_id, author_name, text, created_at').single();
+    if (error) { setErro('Não consegui enviar o comentário. Confira a internet.'); return false; }
+    setErro('');
     setPosts((ps) => ps.map((x) => (x.id === p.id ? { ...x, post_comments: [...x.post_comments, data] } : x)));
+    return true;
+  }
+  async function apagarComentario(p, c) {
+    const { error } = await supabase.from('post_comments').delete().eq('id', c.id);
+    if (error) { setErro('Não consegui apagar o comentário.'); return; }
+    setPosts((ps) => ps.map((x) => (x.id === p.id ? { ...x, post_comments: x.post_comments.filter((y) => y.id !== c.id) } : x)));
   }
   async function apagar(p) {
+    const { error } = await supabase.from('posts').delete().eq('id', p.id);
+    if (error) { setErro('Não consegui apagar o post. Confira a internet.'); return; }
     setPosts((ps) => ps.filter((x) => x.id !== p.id));
     setTotalPosts((n) => Math.max(0, n - 1));
-    await supabase.from('posts').delete().eq('id', p.id);
   }
 
   return (
@@ -110,24 +124,29 @@ function Feed() {
         </Cartao>
       )}
       {posts?.map((p) => (
-        <Post key={p.id} post={p} meuId={meuId} onCurtir={() => curtir(p)} onComentar={(t) => comentar(p, t)} onApagar={() => apagar(p)} />
+        <Post key={p.id} post={p} meuId={meuId} onCurtir={() => curtir(p)} onComentar={(t) => comentar(p, t)}
+          onApagar={() => confirmarApagar('Apagar este post?', () => apagar(p))}
+          onApagarComentario={(c) => confirmarApagar('Apagar este comentário?', () => apagarComentario(p, c))} />
       ))}
     </ScrollView>
   );
 }
 
-function Post({ post, meuId, onCurtir, onComentar, onApagar }) {
+function Post({ post, meuId, onCurtir, onComentar, onApagar, onApagarComentario }) {
   const [comentario, setComentario] = useState('');
   const [verTodos, setVerTodos] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   const comentarios = post.post_comments;
   const visiveis = verTodos ? comentarios : comentarios.slice(-1);
   const curtiu = post.post_likes.some((l) => l.athlete_id === meuId);
   const meu = post.author_id === meuId;
 
-  function enviar() {
-    if (!comentario.trim()) return;
-    onComentar(comentario.trim());
-    setComentario('');
+  async function enviar() {
+    if (!comentario.trim() || enviando) return; // evita mandar o mesmo comentário duas vezes
+    setEnviando(true);
+    const ok = await onComentar(comentario.trim());
+    setEnviando(false);
+    if (ok) setComentario(''); // se der erro, o texto fica para tentar de novo
   }
 
   return (
@@ -152,6 +171,11 @@ function Post({ post, meuId, onCurtir, onComentar, onApagar }) {
           {visiveis.map((c) => (
             <View key={c.id} style={estilos.comentario}>
               <Text style={estilos.comentarioTexto}><Text style={estilos.comentarioNome}>{c.author_name}: </Text>{c.text}</Text>
+              {c.author_id === meuId && (
+                <TouchableOpacity onPress={() => onApagarComentario(c)} accessibilityLabel="Apagar comentário">
+                  <Text style={estilos.apagarComentario}>Apagar</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ))}
           {comentarios.length > 1 && !verTodos && (
@@ -162,7 +186,7 @@ function Post({ post, meuId, onCurtir, onComentar, onApagar }) {
           <View style={estilos.linhaComentar}>
             <TextInput style={estilos.campoComentario} placeholder="Escreva um comentário…" placeholderTextColor={cores.cinza}
               value={comentario} onChangeText={setComentario} onSubmitEditing={enviar} returnKeyType="send" maxLength={1000} />
-            <TouchableOpacity onPress={enviar}><Text style={estilos.enviar}>Enviar</Text></TouchableOpacity>
+            <TouchableOpacity onPress={enviar} disabled={enviando}><Text style={[estilos.enviar, enviando && { opacity: 0.5 }]}>{enviando ? 'Enviando…' : 'Enviar'}</Text></TouchableOpacity>
           </View>
         </View>
       </View>
@@ -198,7 +222,7 @@ function Buscar() {
   useEffect(() => {
     const termo = busca.trim().replace(/[%,()]/g, '');
     const id = setTimeout(async () => {
-      let q = supabase.from('athletes').select('id,name,city,swim,bike,run').neq('id', meuId).order('name').limit(40);
+      let q = supabase.from('athletes').select('id,name,city,swim,bike,run,ajuda_em').neq('id', meuId).order('name').limit(40);
       if (termo) q = q.or(`name.ilike.%${termo}%,city.ilike.%${termo}%`);
       const { data } = await q;
       setPessoas(data || []);
@@ -226,6 +250,9 @@ function Buscar() {
               <View style={{ flex: 1 }}>
                 <Text style={estilos.nome}>{p.name}</Text>
                 <Text style={estilos.sub}>{p.city || 'Cidade não informada'}</Text>
+                {(p.ajuda_em || []).length > 0 && (
+                  <Text style={estilos.ajudante}>🤝 Ajudante {p.ajuda_em.filter((x) => modalidades[x]).map((x) => modalidades[x].emoji).join(' ')}</Text>
+                )}
               </View>
               <Status tipo="azul" texto={`${modalidades[m[0]].emoji} Nv ${m[1]}`} />
               <Botao texto={status === 'accepted' ? 'Parceiro' : status ? 'Enviado' : 'Convidar'} variante={status ? 'feito' : 'contorno'}
@@ -240,6 +267,8 @@ function Buscar() {
 }
 
 const estilos = StyleSheet.create({
+  apagarComentario: { fontFamily: fontes.textoMedio, fontSize: 11, color: cores.cinza, marginTop: 4 },
+  ajudante: { alignSelf: 'flex-start', marginTop: 3, fontFamily: fontes.textoForte, fontSize: 10.5, color: cores.douradoTexto, backgroundColor: cores.dourado, borderRadius: 99, paddingHorizontal: 7, paddingVertical: 1, overflow: 'hidden' },
   compositor: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   campoPost: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: cores.linha, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#F7F9FD', fontFamily: fontes.texto, fontSize: 13, color: cores.texto },
   post: { flexDirection: 'row', gap: 12 },

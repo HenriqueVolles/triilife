@@ -7,7 +7,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts, Poppins_700Bold, Poppins_800ExtraBold } from '@expo-google-fonts/poppins';
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 
@@ -26,8 +26,10 @@ import ContaScreen, { Folha, AlterarSenha } from './src/screens/ContaScreen';
 import Avatar from './src/components/Avatar';
 import { useEu } from './src/conta';
 import { ContextoAbrirConta } from './src/abrirConta';
+import fontesWeb from './src/fontesWeb';
 
 const Abas = createBottomTabNavigator();
+
 
 // Ícone de cada aba: [ativo, inativo].
 const icones = {
@@ -67,10 +69,11 @@ function BotaoConta({ onPress }) {
 }
 
 export default function App() {
-  const [fontesProntas] = useFonts({ Poppins_700Bold, Poppins_800ExtraBold, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
+  const [fontesProntas] = useFonts(Platform.OS === 'web' ? fontesWeb : { Poppins_700Bold, Poppins_800ExtraBold, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
 
   // Enquanto as fontes carregam, mostra uma tela azul com um "carregando".
-  if (!fontesProntas) {
+  // No navegador não espera: mostra o app na hora e troca a letra quando a fonte chega (abre mais rápido).
+  if (!fontesProntas && Platform.OS !== 'web') {
     return (
       <View style={{ flex: 1, backgroundColor: cores.marinho, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={cores.dourado} size="large" />
@@ -94,11 +97,11 @@ export default function App() {
 
 // PORTARIA: decide qual tela mostrar.
 // - Supabase não configurado -> app de demonstração direto
-// - sem login -> tela Entrar
+// - sem login -> tela Entrar (ou a demonstração, se tocou em "Começar agora")
 // - logado mas sem perfil -> tela para criar o perfil
 // - tudo certo -> o app com as abas
 function Portaria() {
-  const { configurado, sessao, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
+  const { configurado, sessao, modoDemo, perfil, carregando, recuperando, setRecuperando, alterarSenha } = useConta();
   const [contaAberta, setContaAberta] = useState(false);
   // Pedidos de treino esperando sua resposta: aparecem como número no ícone de Amigos.
   const pedidosPendentes = useReal().recebidos.filter((p) => p.status === 'pending').length;
@@ -110,8 +113,8 @@ function Portaria() {
         </View>
       );
     }
-    if (!sessao) return <><StatusBar style="light" /><Entrar /></>;
-    if (!perfil) return <><StatusBar style="dark" /><EditarPerfil /></>;
+    if (!sessao && !modoDemo) return <><StatusBar style="light" /><Entrar /></>;
+    if (sessao && !perfil) return <><StatusBar style="dark" /><EditarPerfil /></>;
   }
   return (
     <ContextoAbrirConta.Provider value={() => setContaAberta(true)}>

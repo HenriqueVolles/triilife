@@ -8,6 +8,8 @@ module.exports = ({ config }) => {
     ...config,
     // O Expo Go só aceita atualizações feitas para a versão dele (SDK 58).
     runtimeVersion: 'exposdk:58.0.0',
+    // Versão web: endereço onde o site fica (ex.: "/triilife/teste" no GitHub Pages; vazio na Vercel).
+    experiments: { ...config.experiments, baseUrl: process.env.EXPO_BASE_URL || config.experiments?.baseUrl },
     updates: projectId ? { url: `https://u.expo.dev/${projectId}` } : config.updates,
   };
 };

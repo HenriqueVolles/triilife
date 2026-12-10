@@ -3,6 +3,7 @@ import { linkDeVolta } from '../../linkDeVolta';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '../../supabase';
+import { useConta } from '../../conta';
 import { cores, fontes } from '../../tema';
 import { mascaraCpf, cpfValido, soNumeros, mascaraData, dataParaIso } from '../../validacao';
 
@@ -10,6 +11,7 @@ const generos = [['masculino', 'Masculino'], ['feminino', 'Feminino'], ['outro',
 
 // TELA DE ENTRAR / CRIAR CONTA (e-mail e senha)
 export default function Entrar() {
+  const { entrarNaDemo } = useConta();
   const [modo, setModo] = useState('entrar'); // 'entrar' ou 'cadastrar'
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -236,6 +238,13 @@ export default function Entrar() {
                 {modo === 'entrar' ? 'Ainda não tem conta? Criar conta' : 'Já tem conta? Entrar'}
               </Text>
             </TouchableOpacity>
+
+            {/* Demonstração: abre o app com o perfil de exemplo, sem criar conta. */}
+            <View style={estilos.divisor} />
+            <TouchableOpacity style={estilos.botaoDemo} onPress={entrarNaDemo} accessibilityRole="button">
+              <Text style={estilos.botaoDemoTexto}>Começar agora (sem conta)</Text>
+            </TouchableOpacity>
+            <Text style={estilos.avisoDemo}>Veja o app com um perfil de exemplo e dados fictícios.</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -256,6 +265,10 @@ function traduzirErro(m = '') {
 }
 
 const estilos = StyleSheet.create({
+  divisor: { height: 1, backgroundColor: cores.linha, marginTop: 18, marginBottom: 14 },
+  botaoDemo: { borderWidth: 1.5, borderColor: cores.marinho, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  botaoDemoTexto: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.marinho },
+  avisoDemo: { fontFamily: fontes.texto, fontSize: 12, color: cores.cinza, textAlign: 'center', marginTop: 8 },
   centro: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   logo: { fontFamily: fontes.tituloForte, fontSize: 34, color: '#fff', textAlign: 'center' },
   slogan: { fontFamily: fontes.texto, fontSize: 13, color: cores.ceu, textAlign: 'center', marginTop: 4, marginBottom: 28 },
