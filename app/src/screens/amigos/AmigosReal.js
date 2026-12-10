@@ -12,6 +12,9 @@ import { useReal, compatibilidade } from '../../real';
 
 const forte = (a) => [['natacao', a.swim], ['pedal', a.bike], ['corrida', a.run]].sort((x, y) => y[1] - x[1])[0][0];
 const nivelEm = (a, m) => ({ natacao: a.swim, pedal: a.bike, corrida: a.run }[m]);
+// AJUDANTE: modalidades em que a pessoa topa ajudar E é mais forte que você.
+export const ajudaVoceEm = (a, meusNiveis) =>
+  (a.ajuda_em || []).filter((m) => modalidades[m] && nivelEm(a, m) > (meusNiveis?.[m] || 0));
 
 export default function AmigosReal() {
   const [aba, setAba] = useState('sugestoes');
@@ -49,13 +52,14 @@ function Sugestoes() {
   const [atletas, setAtletas] = useState(null);
   const [modalidade, setModalidade] = useState('todas');
   const [nivelMinimo, setNivelMinimo] = useState(1);
+  const [soAjudantes, setSoAjudantes] = useState(false);
   const [aberto, setAberto] = useState(null);
   const [pulados, setPulados] = useState([]);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
     if (!meuId) return;
-    supabase.from('athletes').select('id,name,city,bio,swim,bike,run,availability').neq('id', meuId)
+    supabase.from('athletes').select('id,name,city,bio,swim,bike,run,availability,ajuda_em').neq('id', meuId)
       .order('updated_at', { ascending: false }).limit(100)
       .then(({ data }) => setAtletas(data || []));
   }, [meuId]);
@@ -63,7 +67,8 @@ function Sugestoes() {
   const lista = (atletas || [])
     .filter((a) => !pulados.includes(a.id) && statusCom(a.id) !== 'accepted')
     .filter((a) => (modalidade === 'todas' ? Math.max(a.swim, a.bike, a.run) : nivelEm(a, modalidade)) >= nivelMinimo)
-    .map((a) => ({ ...a, compat: compatibilidade({ ...eu.niveis, cidade: eu.cidade }, a) }))
+    .map((a) => ({ ...a, ajuda: ajudaVoceEm(a, eu.niveis), compat: compatibilidade({ ...eu.niveis, cidade: eu.cidade }, a) }))
+    .filter((a) => !soAjudantes || (modalidade === 'todas' ? a.ajuda.length > 0 : a.ajuda.includes(modalidade)))
     .sort((x, y) => y.compat - x.compat);
 
   async function treinarJunto(a) {
@@ -79,6 +84,9 @@ function Sugestoes() {
         {Object.entries(modalidades).map(([chave, info]) => (
           <Pilula key={chave} texto={`${info.emoji} ${info.nome}`} ativo={modalidade === chave} onPress={() => setModalidade(chave)} />
         ))}
+      </View>
+      <View style={estilos.filtros}>
+        <Pilula texto="🤝 Só ajudantes para mim" ativo={soAjudantes} onPress={() => setSoAjudantes(!soAjudantes)} />
       </View>
       <View style={[estilos.filtros, { marginBottom: 14 }]}>
         {[1, 2, 3, 4, 5].map((n) => (
@@ -107,6 +115,9 @@ function Sugestoes() {
                   <Text style={estilos.nome}>{a.name}</Text>
                   <Text style={estilos.sub}>{a.city || 'Cidade não informada'}</Text>
                   <Text style={estilos.destaque}>{modalidades[m].emoji} {modalidades[m].nome} · Nível {nivelEm(a, m)}</Text>
+                  {a.ajuda.length > 0 && (
+                    <Text style={estilos.ajudante}>🤝 Pode te ajudar em {a.ajuda.map((x) => modalidades[x].nome).join(' e ')}</Text>
+                  )}
                 </View>
                 <View style={{ alignItems: 'center' }}>
                   <Text style={estilos.compatValor}>{a.compat}%</Text>
@@ -224,6 +235,7 @@ function Pedidos({ irParaMatches }) {
 }
 
 const estilos = StyleSheet.create({
+  ajudante: { alignSelf: 'flex-start', marginTop: 4, fontFamily: fontes.textoForte, fontSize: 11, color: cores.douradoTexto, backgroundColor: cores.dourado, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   linhaPessoa: { paddingVertical: 12 },
   bordaTopo: { borderTopWidth: 1, borderTopColor: cores.linha },

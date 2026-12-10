@@ -15,6 +15,7 @@ export default function EditarPerfil({ aoTerminar }) {
   const [disponibilidade, setDisponibilidade] = useState(perfil?.availability || '');
   const [contato, setContato] = useState(perfil?.contact || sessao?.user?.email || '');
   const [niveis, setNiveis] = useState({ natacao: perfil?.swim || 1, pedal: perfil?.bike || 1, corrida: perfil?.run || 1 });
+  const [ajudaEm, setAjudaEm] = useState(perfil?.ajuda_em || []);
   const [aguarde, setAguarde] = useState(false);
   const [erro, setErro] = useState(null);
 
@@ -26,6 +27,7 @@ export default function EditarPerfil({ aoTerminar }) {
       await salvarPerfil({
         name: nome.trim(), city: cidade.trim(), bio: bio.trim(), availability: disponibilidade.trim(), contact: contato.trim(),
         swim: niveis.natacao, bike: niveis.pedal, run: niveis.corrida,
+        ajuda_em: ajudaEm,
       });
       aoTerminar?.();
     } catch (e) {
@@ -61,6 +63,21 @@ export default function EditarPerfil({ aoTerminar }) {
             </View>
           </View>
         ))}
+
+        <Text style={estilos.rotulo}>🤝 Topo ser ajudante de iniciantes em (opcional)</Text>
+        <Text style={estilos.dica}>Marque as modalidades em que você é mais forte. Quem está começando vai te ver como ajudante.</Text>
+        <View style={estilos.chips}>
+          {Object.entries(modalidades).map(([chave, m]) => {
+            const ativo = ajudaEm.includes(chave);
+            return (
+              <TouchableOpacity key={chave} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }}
+                onPress={() => setAjudaEm(ativo ? ajudaEm.filter((x) => x !== chave) : [...ajudaEm, chave])}
+                style={[estilos.chip, ativo && estilos.chipAtivo]}>
+                <Text style={[estilos.chipTexto, ativo && { color: '#fff' }]}>{ativo ? '✓ ' : ''}{m.emoji} {m.nome}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
         <Campo rotulo="Disponibilidade de treino" valor={disponibilidade} onMudar={setDisponibilidade} exemplo="Fins de semana e terças à noite" />
         <Campo rotulo="Contato (e-mail, telefone ou Instagram)" valor={contato} onMudar={setContato} exemplo="@seu.insta" />
@@ -102,6 +119,11 @@ const estilos = StyleSheet.create({
   passo: { flex: 1, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: cores.linha, alignItems: 'center', backgroundColor: '#fff' },
   passoAtivo: { backgroundColor: cores.azul, borderColor: cores.azul },
   passoTexto: { fontFamily: fontes.textoForte, color: cores.cinza },
+  dica: { fontFamily: fontes.texto, fontSize: 12, color: cores.cinza, marginBottom: 8, lineHeight: 17 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99, borderWidth: 1, borderColor: cores.linha, backgroundColor: '#fff' },
+  chipAtivo: { backgroundColor: cores.marinho, borderColor: cores.marinho },
+  chipTexto: { fontFamily: fontes.textoForte, fontSize: 12.5, color: cores.texto },
   erro: { fontFamily: fontes.textoMedio, fontSize: 12.5, color: cores.vermelho, backgroundColor: cores.vermelhoSuave, borderRadius: 8, padding: 10, marginBottom: 12 },
   botao: { backgroundColor: cores.dourado, borderRadius: 10, paddingVertical: 13, alignItems: 'center', marginTop: 6 },
   botaoTexto: { fontFamily: fontes.titulo, fontSize: 14, color: cores.douradoTexto },
